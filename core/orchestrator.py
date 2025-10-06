@@ -23,15 +23,16 @@ from report_engine import ReportEngine
 from intelligence_engine import IntelligenceEngine
 from methodology_engine import MethodologyEngine
 from bug_bounty_engine import AdvancedBugBountyEngine
-from ai_nlp_engine import AILanguageEngine
+from ai_nlp_engine_simple import AILanguageEngine
 
 class AutonomousPentestOrchestrator:
     """Main orchestrator for the autonomous penetration testing system"""
     
     def __init__(self, targets: str, mode: str, phase: str):
         self.targets = [t.strip() for t in targets.split(',')]
-        self.mode = mode  # pentest, hunt, hack
-        self.phase = phase  # reconnaissance, vulnerability-assessment, exploitation, reporting
+        # Normalize mode to lowercase for case-insensitive handling
+        self.mode = mode.lower().strip() if mode else 'hunt'  # pentest, hunt, hack, advanced-hunt
+        self.phase = phase.lower().strip() if phase else None  # reconnaissance, vulnerability-assessment, exploitation, reporting
         self.session_id = datetime.now().strftime("%Y%m%d_%H%M%S")
         
         # Initialize AI Agents
@@ -303,54 +304,192 @@ class AutonomousPentestOrchestrator:
         
         return comprehensive_results
 
+def normalize_mode(mode_input):
+    """Normalize mode input to handle case variations and aliases"""
+    if not mode_input:
+        return 'hunt'
+    
+    mode_lower = mode_input.lower().strip()
+    
+    # Handle various case variations and aliases
+    mode_mapping = {
+        'pentest': 'pentest',
+        'penetration-test': 'pentest',
+        'penetration_test': 'pentest',
+        'pen-test': 'pentest',
+        'pen_test': 'pentest',
+        'pt': 'pentest',
+        
+        'hunt': 'hunt',
+        'bug-bounty': 'hunt',
+        'bug_bounty': 'hunt',
+        'bounty': 'hunt',
+        'bb': 'hunt',
+        
+        'hack': 'hack',
+        'ethical-hack': 'hack',
+        'ethical_hack': 'hack',
+        'red-team': 'hack',
+        'red_team': 'hack',
+        'redteam': 'hack',
+        'rt': 'hack',
+        
+        'advanced-hunt': 'advanced-hunt',
+        'advanced_hunt': 'advanced-hunt',
+        'advancedhunt': 'advanced-hunt',
+        'advanced-bounty': 'advanced-hunt',
+        'advanced_bounty': 'advanced-hunt',
+        'ultimate-hunt': 'advanced-hunt',
+        'ultimate_hunt': 'advanced-hunt',
+        'pro-hunt': 'advanced-hunt',
+        'pro_hunt': 'advanced-hunt',
+        'ah': 'advanced-hunt'
+    }
+    
+    return mode_mapping.get(mode_lower, mode_lower)
+
+def normalize_phase(phase_input):
+    """Normalize phase input to handle case variations"""
+    if not phase_input:
+        return None
+    
+    phase_lower = phase_input.lower().strip()
+    
+    # Handle various case variations and aliases
+    phase_mapping = {
+        'reconnaissance': 'reconnaissance',
+        'recon': 'reconnaissance',
+        'r': 'reconnaissance',
+        'info-gathering': 'reconnaissance',
+        'info_gathering': 'reconnaissance',
+        
+        'vulnerability-assessment': 'vulnerability-assessment',
+        'vulnerability_assessment': 'vulnerability-assessment',
+        'vuln-assessment': 'vulnerability-assessment',
+        'vuln_assessment': 'vulnerability-assessment',
+        'vulnassessment': 'vulnerability-assessment',
+        'va': 'vulnerability-assessment',
+        'scan': 'vulnerability-assessment',
+        'scanning': 'vulnerability-assessment',
+        
+        'exploitation': 'exploitation',
+        'exploit': 'exploitation',
+        'e': 'exploitation',
+        'attack': 'exploitation',
+        'attacking': 'exploitation',
+        
+        'reporting': 'reporting',
+        'report': 'reporting',
+        'rep': 'reporting',
+        'documentation': 'reporting',
+        'doc': 'reporting'
+    }
+    
+    return phase_mapping.get(phase_lower, phase_lower)
+
 async def main():
-    parser = argparse.ArgumentParser(description='Autonomous Penetration Testing System')
-    parser.add_argument('--targets', required=True, help='Comma-separated list of targets')
-    parser.add_argument('--mode', required=True, choices=['pentest', 'hunt', 'hack', 'advanced-hunt'], 
-                       help='Testing mode')
+    parser = argparse.ArgumentParser(
+        description='🎯 Advanced Autonomous Bug Bounty Hunting System (NAPA)',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  # Advanced Bug Bounty Hunt (Recommended)
+  python3 core/orchestrator.py --targets example.com --mode advanced-hunt
+  python3 core/orchestrator.py --targets "site1.com,site2.com" --mode ADVANCED-HUNT
+  
+  # Traditional Phase-Based Approach
+  python3 core/orchestrator.py --targets example.com --mode hunt --phase recon
+  python3 core/orchestrator.py --targets example.com --mode PENTEST --phase VULN-ASSESSMENT
+  
+  # Case-insensitive modes supported:
+  # pentest, PENTEST, Pentest, penetration-test, pen-test, pt
+  # hunt, HUNT, Hunt, bug-bounty, bounty, bb
+  # hack, HACK, Hack, ethical-hack, red-team, rt
+  # advanced-hunt, ADVANCED-HUNT, pro-hunt, ultimate-hunt, ah
+        """
+    )
+    
+    parser.add_argument('--targets', required=True, 
+                       help='Comma-separated list of targets (e.g., example.com or site1.com,site2.com)')
+    parser.add_argument('--mode', required=True,
+                       help='Testing mode: pentest|hunt|hack|advanced-hunt (case insensitive, supports aliases)')
     parser.add_argument('--phase', 
-                       choices=['reconnaissance', 'vulnerability-assessment', 'exploitation', 'reporting'],
-                       help='Phase to execute (not required for advanced-hunt mode)')
+                       help='Phase to execute: reconnaissance|vulnerability-assessment|exploitation|reporting (not required for advanced-hunt mode)')
     
     args = parser.parse_args()
     
-    if args.mode == 'advanced-hunt':
+    # Normalize inputs for case-insensitive handling
+    normalized_mode = normalize_mode(args.mode)
+    normalized_phase = normalize_phase(args.phase)
+    
+    # Validate normalized mode
+    valid_modes = ['pentest', 'hunt', 'hack', 'advanced-hunt']
+    if normalized_mode not in valid_modes:
+        print(f"❌ Error: Invalid mode '{args.mode}'. Supported modes: {', '.join(valid_modes)}")
+        print("💡 Tip: Modes are case-insensitive and support aliases. Use --help for examples.")
+        sys.exit(1)
+    
+    # Validate normalized phase for non-advanced-hunt modes
+    if normalized_mode != 'advanced-hunt':
+        if not normalized_phase:
+            print(f"❌ Error: --phase is required for '{normalized_mode}' mode")
+            print("💡 Available phases: reconnaissance, vulnerability-assessment, exploitation, reporting")
+            sys.exit(1)
+        
+        valid_phases = ['reconnaissance', 'vulnerability-assessment', 'exploitation', 'reporting']
+        if normalized_phase not in valid_phases:
+            print(f"❌ Error: Invalid phase '{args.phase}'. Supported phases: {', '.join(valid_phases)}")
+            sys.exit(1)
+    
+    print(f"🚀 Initializing NAPA Advanced Bug Bounty Hunting System")
+    print(f"🎯 Mode: {normalized_mode.upper()}")
+    print(f"🌐 Targets: {args.targets}")
+    if normalized_phase:
+        print(f"📋 Phase: {normalized_phase.upper()}")
+    
+    if normalized_mode == 'advanced-hunt':
         # Execute advanced bug bounty hunting for each target
-        orchestrator = AutonomousPentestOrchestrator(args.targets, args.mode, 'all')
+        orchestrator = AutonomousPentestOrchestrator(args.targets, normalized_mode, 'all')
         
         for target in orchestrator.targets:
             print(f"\n{'='*60}")
             print(f"🎯 ADVANCED BUG BOUNTY HUNT: {target}")
             print(f"{'='*60}")
             
-            results = await orchestrator.execute_advanced_bug_bounty_hunt(target)
-            
-            # Display summary
-            summary = results['summary']
-            print(f"\n📊 HUNT SUMMARY FOR {target}:")
-            print(f"   🔍 Subdomains Found: {summary['subdomains_found']}")
-            print(f"   🌐 Endpoints Discovered: {summary['endpoints_discovered']}")
-            print(f"   🔗 API Endpoints: {summary['api_endpoints']}")
-            print(f"   ☁️  Cloud Assets: {summary['cloud_assets']}")
-            print(f"   🔑 JavaScript Secrets: {summary['javascript_secrets']}")
-            print(f"   🚨 Total Vulnerabilities: {summary['total_vulnerabilities']}")
-            print(f"   🔴 Critical: {summary['critical_vulnerabilities']}")
-            print(f"   🟠 High: {summary['high_vulnerabilities']}")
-            
-            if summary['critical_vulnerabilities'] > 0:
-                print(f"\n⚠️  CRITICAL VULNERABILITIES FOUND! Immediate attention required.")
-            elif summary['high_vulnerabilities'] > 0:
-                print(f"\n⚡ HIGH SEVERITY VULNERABILITIES FOUND! Prompt remediation recommended.")
-            else:
-                print(f"\n✅ No critical or high severity vulnerabilities found.")
+            try:
+                results = await orchestrator.execute_advanced_bug_bounty_hunt(target)
+                
+                # Display summary
+                summary = results['summary']
+                print(f"\n📊 HUNT SUMMARY FOR {target}:")
+                print(f"   🔍 Subdomains Found: {summary['subdomains_found']}")
+                print(f"   🌐 Endpoints Discovered: {summary['endpoints_discovered']}")
+                print(f"   🔗 API Endpoints: {summary['api_endpoints']}")
+                print(f"   ☁️  Cloud Assets: {summary['cloud_assets']}")
+                print(f"   🔑 JavaScript Secrets: {summary['javascript_secrets']}")
+                print(f"   🚨 Total Vulnerabilities: {summary['total_vulnerabilities']}")
+                print(f"   🔴 Critical: {summary['critical_vulnerabilities']}")
+                print(f"   🟠 High: {summary['high_vulnerabilities']}")
+                
+                if summary['critical_vulnerabilities'] > 0:
+                    print(f"\n⚠️  CRITICAL VULNERABILITIES FOUND! Immediate attention required.")
+                elif summary['high_vulnerabilities'] > 0:
+                    print(f"\n⚡ HIGH SEVERITY VULNERABILITIES FOUND! Prompt remediation recommended.")
+                else:
+                    print(f"\n✅ No critical or high severity vulnerabilities found.")
+                    
+            except Exception as e:
+                print(f"❌ Error during advanced hunt for {target}: {str(e)}")
+                print(f"💡 This may be due to missing dependencies. Run: ./scripts/install_dependencies.sh")
     
     else:
         # Execute traditional phase-based approach
-        if not args.phase:
-            parser.error("--phase is required for pentest, hunt, and hack modes")
-        
-        orchestrator = AutonomousPentestOrchestrator(args.targets, args.mode, args.phase)
-        await orchestrator.execute_phase()
+        try:
+            orchestrator = AutonomousPentestOrchestrator(args.targets, normalized_mode, normalized_phase)
+            await orchestrator.execute_phase()
+        except Exception as e:
+            print(f"❌ Error during {normalized_mode} execution: {str(e)}")
+            print(f"💡 This may be due to missing dependencies. Run: ./scripts/install_dependencies.sh")
 
 if __name__ == "__main__":
     asyncio.run(main())

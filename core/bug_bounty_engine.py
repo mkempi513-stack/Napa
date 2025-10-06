@@ -23,7 +23,7 @@ from urllib.parse import urljoin, urlparse, parse_qs
 import dns.resolver
 import whois
 from bs4 import BeautifulSoup
-import js2py
+# import js2py  # Disabled due to Python 3.12 compatibility issues
 import yaml
 
 # Configure logging

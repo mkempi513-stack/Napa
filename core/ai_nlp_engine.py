@@ -11,11 +11,12 @@ import logging
 from typing import Dict, List, Any, Optional, Tuple
 from datetime import datetime
 import random
-import nltk
-from textblob import TextBlob
-import spacy
-from transformers import pipeline, AutoTokenizer, AutoModel
-import torch
+# import nltk
+# from textblob import TextBlob
+# import spacy
+# from transformers import pipeline, AutoTokenizer, AutoModel
+# import torch
+# Disabled heavy AI dependencies for basic functionality
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
