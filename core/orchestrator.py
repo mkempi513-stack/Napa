@@ -20,6 +20,10 @@ from ai_agents import (
 from vulnerability_engine import VulnerabilityEngine
 from exploit_engine import ExploitEngine
 from report_engine import ReportEngine
+from intelligence_engine import IntelligenceEngine
+from methodology_engine import MethodologyEngine
+from bug_bounty_engine import AdvancedBugBountyEngine
+from ai_nlp_engine import AILanguageEngine
 
 class AutonomousPentestOrchestrator:
     """Main orchestrator for the autonomous penetration testing system"""
@@ -42,6 +46,12 @@ class AutonomousPentestOrchestrator:
         self.vuln_engine = VulnerabilityEngine()
         self.exploit_engine = ExploitEngine()
         self.report_engine = ReportEngine()
+        
+        # Initialize Advanced Bug Bounty Engines
+        self.intelligence_engine = IntelligenceEngine()
+        self.methodology_engine = MethodologyEngine()
+        self.bug_bounty_engine = AdvancedBugBountyEngine()
+        self.ai_language_engine = AILanguageEngine()
         
         # Results storage
         self.results = {
@@ -216,20 +226,131 @@ class AutonomousPentestOrchestrator:
             json.dump(self.results, f, indent=2, default=str)
         
         print(f"✅ Phase {self.phase} completed. Results saved to {results_file}")
+    
+    async def execute_advanced_bug_bounty_hunt(self, target: str) -> Dict[str, Any]:
+        """Execute advanced bug bounty hunting with all enhanced capabilities"""
+        print(f"🎯 Starting Advanced Bug Bounty Hunt for {target}")
+        
+        # Phase 1: Advanced Reconnaissance
+        print("🔍 Phase 1: Advanced Reconnaissance")
+        recon_data = await self.bug_bounty_engine.comprehensive_reconnaissance(target)
+        
+        # Phase 2: Intelligence Analysis
+        print("🧠 Phase 2: AI-Powered Intelligence Analysis")
+        intelligence_analysis = await self.intelligence_engine.analyze_target_intelligence(target, recon_data)
+        
+        # Phase 3: Methodology Selection
+        print("📋 Phase 3: Methodology Selection and Planning")
+        methodology = await self.methodology_engine.select_bug_bounty_methodology(target, recon_data)
+        
+        # Phase 4: Advanced Vulnerability Testing
+        print("🔬 Phase 4: Advanced Vulnerability Testing")
+        vulnerabilities = await self.bug_bounty_engine.advanced_vulnerability_testing(target, recon_data)
+        
+        # Phase 5: AI-Powered Analysis
+        print("🤖 Phase 5: AI-Powered Vulnerability Analysis")
+        ai_analysis = await self.bug_bounty_engine.ai_powered_analysis(target, recon_data, vulnerabilities)
+        
+        # Phase 6: Professional Report Generation
+        print("📄 Phase 6: Professional Report Generation")
+        professional_report = await self.bug_bounty_engine.generate_professional_report(
+            target, vulnerabilities, recon_data
+        )
+        
+        # Phase 7: Human-Like Communication
+        print("💬 Phase 7: Human-Like Report Enhancement")
+        human_report = await self.ai_language_engine.generate_human_like_report(
+            {
+                'target': target,
+                'vulnerabilities': vulnerabilities,
+                'recon_data': recon_data,
+                'ai_analysis': ai_analysis
+            },
+            target_audience='technical'
+        )
+        
+        # Compile comprehensive results
+        comprehensive_results = {
+            'target': target,
+            'execution_time': datetime.now().isoformat(),
+            'reconnaissance': recon_data,
+            'intelligence_analysis': intelligence_analysis,
+            'methodology': methodology,
+            'vulnerabilities': vulnerabilities,
+            'ai_analysis': ai_analysis,
+            'professional_report': professional_report,
+            'human_report': human_report,
+            'summary': {
+                'total_vulnerabilities': len(vulnerabilities),
+                'critical_vulnerabilities': len([v for v in vulnerabilities if v.get('severity') == 'Critical']),
+                'high_vulnerabilities': len([v for v in vulnerabilities if v.get('severity') == 'High']),
+                'subdomains_found': len(recon_data.get('subdomains', [])),
+                'endpoints_discovered': len(recon_data.get('endpoints', [])),
+                'api_endpoints': len(recon_data.get('api_endpoints', [])),
+                'cloud_assets': len(recon_data.get('cloud_assets', [])),
+                'javascript_secrets': len(recon_data.get('javascript_analysis', {}).get('secrets', []))
+            }
+        }
+        
+        # Save comprehensive results
+        results_file = Path(f"bug_bounty_results_{target}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json")
+        with open(results_file, 'w') as f:
+            json.dump(comprehensive_results, f, indent=2, default=str)
+        
+        print(f"✅ Advanced Bug Bounty Hunt completed for {target}")
+        print(f"📊 Results: {len(vulnerabilities)} vulnerabilities found")
+        print(f"💾 Comprehensive report saved to {results_file}")
+        
+        return comprehensive_results
 
 async def main():
     parser = argparse.ArgumentParser(description='Autonomous Penetration Testing System')
     parser.add_argument('--targets', required=True, help='Comma-separated list of targets')
-    parser.add_argument('--mode', required=True, choices=['pentest', 'hunt', 'hack'], 
+    parser.add_argument('--mode', required=True, choices=['pentest', 'hunt', 'hack', 'advanced-hunt'], 
                        help='Testing mode')
-    parser.add_argument('--phase', required=True, 
+    parser.add_argument('--phase', 
                        choices=['reconnaissance', 'vulnerability-assessment', 'exploitation', 'reporting'],
-                       help='Phase to execute')
+                       help='Phase to execute (not required for advanced-hunt mode)')
     
     args = parser.parse_args()
     
-    orchestrator = AutonomousPentestOrchestrator(args.targets, args.mode, args.phase)
-    await orchestrator.execute_phase()
+    if args.mode == 'advanced-hunt':
+        # Execute advanced bug bounty hunting for each target
+        orchestrator = AutonomousPentestOrchestrator(args.targets, args.mode, 'all')
+        
+        for target in orchestrator.targets:
+            print(f"\n{'='*60}")
+            print(f"🎯 ADVANCED BUG BOUNTY HUNT: {target}")
+            print(f"{'='*60}")
+            
+            results = await orchestrator.execute_advanced_bug_bounty_hunt(target)
+            
+            # Display summary
+            summary = results['summary']
+            print(f"\n📊 HUNT SUMMARY FOR {target}:")
+            print(f"   🔍 Subdomains Found: {summary['subdomains_found']}")
+            print(f"   🌐 Endpoints Discovered: {summary['endpoints_discovered']}")
+            print(f"   🔗 API Endpoints: {summary['api_endpoints']}")
+            print(f"   ☁️  Cloud Assets: {summary['cloud_assets']}")
+            print(f"   🔑 JavaScript Secrets: {summary['javascript_secrets']}")
+            print(f"   🚨 Total Vulnerabilities: {summary['total_vulnerabilities']}")
+            print(f"   🔴 Critical: {summary['critical_vulnerabilities']}")
+            print(f"   🟠 High: {summary['high_vulnerabilities']}")
+            
+            if summary['critical_vulnerabilities'] > 0:
+                print(f"\n⚠️  CRITICAL VULNERABILITIES FOUND! Immediate attention required.")
+            elif summary['high_vulnerabilities'] > 0:
+                print(f"\n⚡ HIGH SEVERITY VULNERABILITIES FOUND! Prompt remediation recommended.")
+            else:
+                print(f"\n✅ No critical or high severity vulnerabilities found.")
+    
+    else:
+        # Execute traditional phase-based approach
+        if not args.phase:
+            parser.error("--phase is required for pentest, hunt, and hack modes")
+        
+        orchestrator = AutonomousPentestOrchestrator(args.targets, args.mode, args.phase)
+        await orchestrator.execute_phase()
 
 if __name__ == "__main__":
     asyncio.run(main())
