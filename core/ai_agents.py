@@ -12,6 +12,7 @@ import aiohttp
 from typing import Dict, List, Any, Optional
 from pathlib import Path
 import logging
+from intelligence_engine import IntelligenceEngine
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -23,6 +24,7 @@ class BaseAgent:
     def __init__(self, name: str):
         self.name = name
         self.model_path = f"agents/{name.replace('-', '_')}"
+        self.intelligence_engine = IntelligenceEngine()
         
     async def think(self, prompt: str, context: Dict[str, Any] = None) -> str:
         """AI thinking process - simulated for now, would use actual LLM"""
@@ -43,65 +45,270 @@ class StrategicCommander(BaseAgent):
         super().__init__("strategic-commander")
     
     async def create_recon_strategy(self, targets: List[str], mode: str) -> Dict[str, Any]:
-        """Create comprehensive reconnaissance strategy"""
+        """Create comprehensive reconnaissance strategy using intelligence engine"""
+        # Use intelligence engine to analyze mode requirements
+        mode_analysis = await self.intelligence_engine.analyze_mode_requirements(mode, targets)
+        
         strategy = {
             'targets': targets,
             'mode': mode,
+            'primary_objective': mode_analysis['primary_objective'],
+            'methodology': mode_analysis['recommended_methodology'],
+            'focus_areas': mode_analysis['focus_areas'],
             'phases': [],
             'priorities': [],
-            'resource_allocation': {}
+            'resource_allocation': mode_analysis['time_allocation'],
+            'tool_selection': mode_analysis['tool_selection'],
+            'testing_strategy': mode_analysis['testing_strategy']
         }
         
+        # Generate intelligent phases based on targets and mode
         for target in targets:
             target_type = await self._identify_target_type(target)
+            target_priority = mode_analysis['target_analysis']['target_types']
             
-            if target_type == 'web':
+            if target_type == 'web_application':
+                if mode == 'pentest':
+                    strategy['phases'].extend([
+                        'comprehensive_subdomain_enumeration',
+                        'full_port_scanning_with_service_detection',
+                        'web_technology_stack_analysis',
+                        'content_discovery_and_crawling',
+                        'parameter_and_endpoint_discovery',
+                        'ssl_tls_configuration_analysis'
+                    ])
+                elif mode == 'hunt':
+                    strategy['phases'].extend([
+                        'targeted_subdomain_enumeration',
+                        'web_service_identification',
+                        'technology_vulnerability_research',
+                        'api_endpoint_discovery',
+                        'parameter_pollution_testing',
+                        'business_logic_mapping'
+                    ])
+                elif mode == 'hack':
+                    strategy['phases'].extend([
+                        'stealth_reconnaissance',
+                        'attack_surface_mapping',
+                        'vulnerability_research_and_exploit_development',
+                        'defense_mechanism_analysis',
+                        'evasion_technique_planning'
+                    ])
+            
+            elif target_type == 'mobile_application':
                 strategy['phases'].extend([
-                    'subdomain_enumeration',
-                    'port_scanning',
-                    'web_technology_detection',
-                    'content_discovery',
-                    'parameter_discovery'
+                    'static_analysis_and_reverse_engineering',
+                    'dynamic_analysis_and_runtime_testing',
+                    'network_traffic_analysis',
+                    'api_security_assessment',
+                    'data_storage_analysis'
                 ])
-            elif target_type == 'mobile':
-                strategy['phases'].extend([
-                    'static_analysis',
-                    'dynamic_analysis',
-                    'network_analysis'
-                ])
+            
             elif target_type == 'smart_contract':
                 strategy['phases'].extend([
-                    'contract_analysis',
-                    'bytecode_analysis',
-                    'transaction_analysis'
+                    'contract_source_code_analysis',
+                    'bytecode_analysis_and_decompilation',
+                    'transaction_pattern_analysis',
+                    'vulnerability_pattern_matching',
+                    'economic_attack_vector_analysis'
                 ])
+        
+        # Set priorities based on mode and intelligence
+        strategy['priorities'] = await self._calculate_intelligent_priorities(targets, mode, mode_analysis)
         
         return strategy
     
+    async def _calculate_intelligent_priorities(self, targets: List[str], mode: str, mode_analysis: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """Calculate intelligent priorities based on mode and target analysis"""
+        priorities = []
+        
+        for target_info in mode_analysis['target_analysis']['target_types']:
+            target = target_info['target']
+            target_type = target_info['type']
+            priority_level = target_info['priority']
+            
+            priorities.append({
+                'target': target,
+                'type': target_type,
+                'priority': priority_level,
+                'reasoning': f'{target_type} has {priority_level} priority for {mode} mode',
+                'recommended_tools': mode_analysis['tool_selection'],
+                'estimated_time': self._estimate_testing_time(target_type, mode)
+            })
+        
+        # Sort by priority (critical > high > medium > low)
+        priority_order = {'critical': 4, 'high': 3, 'medium': 2, 'low': 1}
+        priorities.sort(key=lambda x: priority_order.get(x['priority'], 0), reverse=True)
+        
+        return priorities
+    
+    def _estimate_testing_time(self, target_type: str, mode: str) -> int:
+        """Estimate testing time in minutes"""
+        time_matrix = {
+            'pentest': {
+                'web_application': 180,
+                'domain': 120,
+                'mobile_application': 240,
+                'smart_contract': 150,
+                'ip_address': 90
+            },
+            'hunt': {
+                'web_application': 240,
+                'domain': 180,
+                'mobile_application': 200,
+                'smart_contract': 120,
+                'ip_address': 60
+            },
+            'hack': {
+                'domain': 200,
+                'web_application': 160,
+                'ip_address': 140,
+                'mobile_application': 180,
+                'smart_contract': 100
+            }
+        }
+        
+        return time_matrix.get(mode, {}).get(target_type, 120)
+    
     async def create_vuln_strategy(self, recon_data: Dict[str, Any], mode: str) -> Dict[str, Any]:
-        """Create vulnerability assessment strategy based on reconnaissance"""
+        """Create intelligent vulnerability assessment strategy based on reconnaissance"""
+        # Get mode-specific vulnerability priorities from intelligence engine
+        vuln_intel = self.intelligence_engine.vulnerability_intelligence
+        
         strategy = {
             'vulnerability_categories': [],
             'testing_priorities': [],
-            'custom_tests': []
+            'custom_tests': [],
+            'mode_specific_focus': [],
+            'intelligent_payloads': {},
+            'time_allocation': {}
         }
         
-        # Analyze recon data to determine vulnerability testing approach
+        # Mode-specific vulnerability focus
+        if mode == 'pentest':
+            strategy['mode_specific_focus'] = [
+                'Comprehensive vulnerability coverage',
+                'Business impact assessment',
+                'Compliance validation',
+                'Risk quantification'
+            ]
+            strategy['vulnerability_categories'] = [
+                'critical_vulnerabilities',
+                'high_vulnerabilities', 
+                'medium_vulnerabilities',
+                'configuration_issues',
+                'compliance_gaps'
+            ]
+        elif mode == 'hunt':
+            strategy['mode_specific_focus'] = [
+                'High-impact unique vulnerabilities',
+                'Business logic flaws',
+                'Zero-day research',
+                'Creative attack vectors'
+            ]
+            strategy['vulnerability_categories'] = [
+                'critical_vulnerabilities',
+                'business_logic_flaws',
+                'authentication_bypasses',
+                'data_exposure_issues',
+                'api_vulnerabilities'
+            ]
+        elif mode == 'hack':
+            strategy['mode_specific_focus'] = [
+                'Exploitable attack chains',
+                'Lateral movement opportunities',
+                'Persistence mechanisms',
+                'Detection evasion'
+            ]
+            strategy['vulnerability_categories'] = [
+                'remote_code_execution',
+                'privilege_escalation',
+                'lateral_movement_vectors',
+                'persistence_mechanisms',
+                'defense_evasion'
+            ]
+        
+        # Analyze recon data for intelligent vulnerability targeting
         findings = recon_data.get('findings', [])
+        technology_stack = []
         
         for finding in findings:
-            if 'web_server' in finding.get('type', ''):
-                strategy['vulnerability_categories'].extend([
+            finding_type = finding.get('type', '').lower()
+            
+            # Identify technology stack
+            if 'web_server' in finding_type:
+                server_info = finding.get('technology', '')
+                if 'apache' in server_info.lower():
+                    technology_stack.append('apache')
+                elif 'nginx' in server_info.lower():
+                    technology_stack.append('nginx')
+                elif 'iis' in server_info.lower():
+                    technology_stack.append('iis')
+                
+                strategy['testing_priorities'].extend([
                     'web_application_vulnerabilities',
                     'server_misconfigurations',
-                    'ssl_tls_issues'
+                    'ssl_tls_vulnerabilities'
                 ])
-            elif 'database' in finding.get('type', ''):
-                strategy['vulnerability_categories'].extend([
+            
+            elif 'database' in finding_type:
+                strategy['testing_priorities'].extend([
                     'sql_injection',
                     'database_misconfigurations',
-                    'authentication_bypass'
+                    'authentication_bypass',
+                    'privilege_escalation'
                 ])
+            
+            elif 'cms' in finding_type:
+                cms_type = finding.get('technology', '').lower()
+                if 'wordpress' in cms_type:
+                    strategy['custom_tests'].extend([
+                        'wordpress_plugin_vulnerabilities',
+                        'wordpress_theme_vulnerabilities',
+                        'wordpress_configuration_issues'
+                    ])
+                elif 'drupal' in cms_type:
+                    strategy['custom_tests'].extend([
+                        'drupal_module_vulnerabilities',
+                        'drupal_configuration_issues'
+                    ])
+        
+        # Generate intelligent payloads based on discovered technologies
+        for vuln_category in strategy['vulnerability_categories']:
+            if vuln_category in ['critical_vulnerabilities', 'high_vulnerabilities']:
+                for vuln_type in vuln_intel.get(vuln_category, {}):
+                    target_context = {
+                        'technology_stack': technology_stack,
+                        'mode': mode,
+                        'findings': findings
+                    }
+                    payloads = await self.intelligence_engine.generate_intelligent_payloads(
+                        vuln_type, target_context
+                    )
+                    strategy['intelligent_payloads'][vuln_type] = payloads
+        
+        # Allocate time based on mode and priorities
+        if mode == 'pentest':
+            strategy['time_allocation'] = {
+                'automated_scanning': 30,
+                'manual_testing': 40,
+                'validation': 20,
+                'documentation': 10
+            }
+        elif mode == 'hunt':
+            strategy['time_allocation'] = {
+                'creative_testing': 50,
+                'business_logic_analysis': 30,
+                'validation': 15,
+                'documentation': 5
+            }
+        elif mode == 'hack':
+            strategy['time_allocation'] = {
+                'exploit_development': 45,
+                'attack_chain_testing': 35,
+                'evasion_testing': 15,
+                'documentation': 5
+            }
         
         return strategy
     
